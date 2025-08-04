@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>إنشاء حساب - نور النبوة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-image: url('https://images.pexels.com/photos/7249294/pexels-photo-7249294.jpeg');
+      background-size: cover;
+      background-position: center;
+    }
+    .overlay {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(4px);
+    }
+    #global-loader {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255,255,255,0.85);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s;
+    }
+    #global-loader .spinner {
+      border: 6px solid #eee;
+      border-top: 6px solid #3498db;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center">
+
+  <div id="global-loader">
+    <div class="spinner"></div>
+  </div>
+
+  <div class="overlay shadow-xl rounded-xl p-8 max-w-md w-full">
+    <h2 class="text-3xl font-bold text-center text-blue-800 mb-6">✨ إنشاء حساب جديد ✨</h2>
+
+    <form id="signupForm" class="space-y-4">
+      <input type="text" name="fullname" placeholder="الاسم الكامل" required class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      <input type="email" name="email" placeholder="البريد الإلكتروني" required class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      <input type="text" name="studentId" placeholder="رقم الطالب" required class="w-full px-4 py-2 border rounded"/>
+      
+      <!-- النوع -->
+      <select name="gender" required class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="">اختر النوع</option>
+        <option value="ذكر">ذكر</option>
+        <option value="أنثى">أنثى</option>
+        <option value="مخصص">مخصص</option>
+      </select>
+      
+      <!-- المرحلة الدراسية -->
+      <select name="grade" required class="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="">اختر المرحلة الدراسية</option>
+        <option value="ابتدائي">ابتدائي</option>
+        <option value="إعدادي">إعدادي</option>
+        <option value="ثانوي">ثانوي</option>
+        <option value="جامعي">جامعي</option>
+        <option value="خريج">خريج</option>
+      </select>
+      
+      <input type="text" name="city" placeholder="المدينة" class="w-full px-4 py-2 border rounded"/>
+      <input type="text" name="parentPhone" placeholder="رقم ولي الأمر (اختياري)" class="w-full px-4 py-2 border rounded"/>
+      <input type="password" name="password" placeholder="كلمة المرور" required class="w-full px-4 py-2 border rounded"/>
+
+      <button type="submit" class="w-full bg-blue-700 text-white py-2 rounded hover:bg-blue-800 transition">🎉 إنشاء الحساب</button>
+    </form>
+
+    <p class="text-center text-sm mt-4">
+      لديك حساب بالفعل؟
+      <a id="loginLink" href="login.html" class="text-blue-600 hover:underline">تسجيل الدخول</a>
+    </p>
+
+    <div id="message" class="mt-4 text-center text-sm font-semibold"></div>
+  </div>
+
+  <script>
+    const redirectTo = new URLSearchParams(window.location.search).get("next") || "home.html";
+    document.getElementById("loginLink").href = `login.html?next=${encodeURIComponent(redirectTo)}`;
+
+    const form = document.getElementById("signupForm");
+    const messageDiv = document.getElementById("message");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      // Disable the submit button to prevent multiple submissions
+      const submitBtn = form.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري إنشاء الحساب...";
+
+      const formData = new FormData(form);
+      const params = new URLSearchParams({
+        action: "addStudent",
+        "الاسم الكامل": formData.get("fullname"),
+        "البريد الإلكتروني": formData.get("email"),
+        "رقم الطالب": formData.get("studentId"),
+        "النوع": formData.get("gender"),
+        "المرحلة الدراسية": formData.get("grade"),
+        "المدينة": formData.get("city"),
+        "رقم ولي الأمر": formData.get("parentPhone") || "",
+        "كلمة المرور": formData.get("password")
+      });
+
+      try {
+        const res = await fetch(
+          "https://script.google.com/macros/s/AKfycbzYsZh3bYhjznpFCxAqDUTeSggfJiegyCSw2sJPB_Cf1OTO7VnFSHeI7mPygd-QQ_wn/exec?" + params.toString(),
+          { method: "POST" }
+        );
+        const text = await res.text();
+
+        messageDiv.textContent = "✅ " + text;
+        messageDiv.classList.add("text-green-600");
+        form.reset();
+
+        // توجيه إلى تسجيل الدخول مع الاحتفاظ بالصفحة الأصلية
+        setTimeout(() => {
+          window.location.href = `login.html?next=${encodeURIComponent(redirectTo)}`;
+        }, 1500);
+      } catch (err) {
+        messageDiv.textContent = "❌ حدث خطأ أثناء الاتصال بالخادم.";
+        messageDiv.classList.add("text-red-600");
+      }
+    });
+
+    window.addEventListener('load', function() {
+      const loader = document.getElementById('global-loader');
+      if(loader) {
+        // إخفاء اللودنج فوراً بعد تحميل الصفحة
+        loader.style.opacity = '0';
+        setTimeout(() => loader.style.display = 'none', 400);
+      }
+    });
+  </script>
+</body>
+</html> 

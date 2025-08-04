@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>فيديوهات المحاضرة - منصة نور النبوة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-image: url('https://images.pexels.com/photos/8576153/pexels-photo-8576153.jpeg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+      color: white;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+      transform: scale(1.03);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s ease-out forwards;
+    }
+
+    @keyframes fadeInUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .dev-banner {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      color: white;
+      text-align: center;
+      padding: 0.75rem;
+      font-weight: bold;
+      font-size: 1rem;
+      z-index: 50;
+    }
+
+    .dev-banner a {
+      color: #00ffc8;
+      text-decoration: underline;
+    }
+    
+    #global-loader {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255,255,255,0.85);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s;
+    }
+    #global-loader .spinner {
+      border: 6px solid #eee;
+      border-top: 6px solid #3498db;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+
+<body class="p-6 min-h-screen pb-24">
+
+  <div id="global-loader">
+    <div class="spinner"></div>
+  </div>
+
+  <h1 class="text-3xl font-bold text-center text-white mb-6 drop-shadow-lg">فيديوهات المحاضرة</h1>
+
+  <div id="videoContainer" class="grid grid-cols-1 gap-8"></div>
+  <div id="message" class="text-center text-red-500 mt-6 hidden text-lg font-bold"></div>
+
+  <!-- ✅ بانر المطور -->
+  <div class="dev-banner">
+    المطور: Muslim Tech _ مسلم تيك | 
+    <a href="https://wa.me/201108857529" target="_blank">واتساب: 01108857529</a>
+  </div>
+
+  <script>
+    const apiUrl = "https://script.google.com/macros/s/AKfycbzYsZh3bYhjznpFCxAqDUTeSggfJiegyCSw2sJPB_Cf1OTO7VnFSHeI7mPygd-QQ_wn/exec";
+    const urlParams = new URLSearchParams(window.location.search);
+    const lectureId = urlParams.get("lectureId");
+    const courseId = urlParams.get("courseId");
+    const user = JSON.parse(localStorage.getItem("user"));
+    const videoContainer = document.getElementById("videoContainer");
+    const message = document.getElementById("message");
+
+    if (!lectureId || !user) {
+      message.textContent = "❌ لم يتم العثور على المحاضرة أو المستخدم.";
+      message.classList.remove("hidden");
+      // إخفاء اللودنج فوراً في حالة الخطأ
+      const loader = document.getElementById('global-loader');
+      if(loader) {
+        loader.style.opacity = '0';
+        setTimeout(() => loader.style.display = 'none', 400);
+      }
+    } else {
+      fetch(`${apiUrl}?action=getVideoContent&lectureId=${lectureId}`)
+        .then(res => res.json())
+        .then(data => {
+          if (!Array.isArray(data) || data.length === 0) {
+            message.textContent = "🚫 لا توجد فيديوهات متاحة لهذه المحاضرة.";
+            message.classList.remove("hidden");
+            // إخفاء اللودنج فوراً
+            const loader = document.getElementById('global-loader');
+            if(loader) {
+              loader.style.opacity = '0';
+              setTimeout(() => loader.style.display = 'none', 400);
+            }
+            return;
+          }
+
+          // ترتيب الفيديوهات
+          data.sort((a, b) => (a["الترتيب"] || 0) - (b["الترتيب"] || 0));
+
+          data.forEach((video, index) => {
+            const div = document.createElement("div");
+            div.className = "glass-card fade-in";
+            div.style.animationDelay = `${index * 0.1}s`;
+
+            const videoId = extractYouTubeID(video["الروابط المعدلة"]);
+            const embedUrl = `https://www.youtube.com/embed/${videoId}?modestbranding=1&rel=0&showinfo=0&controls=1`;
+
+            div.innerHTML = `
+              <h2 class="text-xl font-semibold mb-3">${video["عنوان الفيديو"] || "فيديو بدون عنوان"}</h2>
+              <div class="aspect-video mb-4">
+                <iframe class="w-full h-full rounded" src="${embedUrl}" frameborder="0" allowfullscreen></iframe>
+              </div>
+              <div class="text-center mt-4">
+                <a href="quiz.html?courseId=${courseId}&lectureId=${lectureId}&videoId=${video["ID الفيديو"]}"
+                   class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded">
+                  📝 ابدأ الاختبار
+                </a>
+              </div>
+            `;
+            videoContainer.appendChild(div);
+          });
+          
+          // إخفاء اللودنج بعد تحميل البيانات بنجاح
+          const loader = document.getElementById('global-loader');
+          if(loader) {
+            loader.style.opacity = '0';
+            setTimeout(() => loader.style.display = 'none', 400);
+          }
+        })
+        .catch(() => {
+          message.textContent = "❌ حدث خطأ أثناء تحميل الفيديوهات.";
+          message.classList.remove("hidden");
+          // إخفاء اللودنج في حالة الخطأ
+          const loader = document.getElementById('global-loader');
+          if(loader) {
+            loader.style.opacity = '0';
+            setTimeout(() => loader.style.display = 'none', 400);
+          }
+        });
+    }
+
+    function extractYouTubeID(url) {
+      const regex = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w\-]{11})/;
+      const match = url.match(regex);
+      return match ? match[1] : "";
+    }
+  </script>
+</body>
+</html> 
